@@ -205,7 +205,7 @@ def register(mcp) -> None:
 
     @mcp.tool(name="deep_packet_analysis")
     def deep_packet_analysis(
-        interface: str,
+        interface: str = "",
         duration: int = 10,
         packets: int = 100,
         include_details: bool = True,

@@ -8,7 +8,7 @@ Works with **any stdio MCP host**: Cursor, Claude Desktop, Claude Code, VS Code 
 python -m wireshark_mcp
 ```
 
-**Version 0.2.2**
+**Version 0.3.0**
 
 | Docs (wiki) | |
 |-------------|--|
@@ -22,7 +22,8 @@ GitHub Pages (optional): set **Settings → Pages → Source = GitHub Actions**,
 ## What you get
 
 - Live capture and pcap/pcapng analysis through MCP **tools**
-- Guided workflows via MCP **prompts**
+- Guided workflows via MCP **prompts** and ready-made agent **skills** (pcap triage, troubleshooting, security review)
+- Plain-English answers to common questions: *what's in this file?*, *who talked to whom?*, *which sites were contacted?*
 - Startup **preflight**: if TShark is missing, the process exits so your host shows the server offline/error instead of a broken tool list
 - `setup` / `doctor` CLIs so a new user can configure paths without guessing
 
@@ -46,6 +47,7 @@ python -m venv .venv
 python -m pip install -e .
 python -m wireshark_mcp doctor
 python -m wireshark_mcp setup
+python -m wireshark_mcp install-skills   # optional: agent skills for Claude Code
 ```
 
 `setup` detects TShark (or asks for its path) and writes or prints a standard `mcpServers` JSON block. Point your host at that config, then **reload / restart** the host.
@@ -88,6 +90,7 @@ Client-specific file locations: [`docs/Clients.md`](docs/Clients.md)
 | `python -m wireshark_mcp doctor` | JSON dependency report (exit 0/1) |
 | `python -m wireshark_mcp setup` | Interactive TShark + host config |
 | `python -m wireshark_mcp setup --client print` | Print JSON only |
+| `python -m wireshark_mcp install-skills [claude\|cursor\|<folder>]` | Copy the agent skills (default: `~/.claude/skills`) |
 
 ## Project layout
 
@@ -96,7 +99,7 @@ src/wireshark_mcp/     # MCP server package (tools, prompts, preflight)
 examples/              # Sample mcpServers JSON
 docs/                  # Setup wiki for novices
 tests/                 # pytest (no live capture by default)
-.cursor/skills/        # Optional Cursor agent skill
+skills/                # Agent skills (SKILL.md) for Claude Code, Cursor, etc.
 pyshark_mcp.py         # Thin legacy shim
 ```
 
@@ -105,10 +108,28 @@ pyshark_mcp.py         # Thin legacy shim
 | Area | Tools |
 |------|--------|
 | Setup | `check_environment`, `configure_tshark` |
-| Capture | `list_interfaces`, `quick_capture`, `capture_live_packets`, `save_capture_to_file` |
-| Analysis | `read_pcap_file`, `analyze_traffic`, `deep_packet_analysis`, `quick_traffic_analysis` |
+| Capture | `list_interfaces`, `quick_capture`, `capture_live_packets`, `capture_targeted_traffic`, `save_capture_to_file` |
+| File overview | `capture_file_info`, `read_pcap_file`, `conversation_statistics`, `list_contacted_hosts` |
+| Analysis | `analyze_traffic`, `deep_packet_analysis`, `quick_traffic_analysis`, `detect_protocols` |
 | App protocols | `analyze_dns_traffic`, `analyze_http_traffic`, `analyze_http_traffic_tabular` |
-| Diagnostics | `protocol_hierarchy_statistics`, `expert_information`, `filtered_packet_display` |
+| Diagnostics | `protocol_hierarchy_statistics`, `expert_information`, `filtered_packet_display`, `follow_tcp_stream` |
+
+Live tools auto-pick your main network interface (Wi-Fi / Ethernet / eth0 / en0) when `interface` is left empty.
+Saved captures go to `~/wireshark-mcp-captures` (override with the `WIRESHARK_MCP_CAPTURE_DIR` env var).
+
+## Agent skills
+
+The [`skills/`](skills) folder holds Agent Skills (`SKILL.md` folders) that teach an agent *how* to use these tools well:
+
+| Skill | Use it for |
+|-------|-----------|
+| `wireshark-mcp` | Core rules, tool cheat-sheet, tested display filters |
+| `pcap-triage` | "What's in this capture?" → short plain-English report |
+| `network-troubleshooting` | "Site is slow / can't connect / DNS fails" → find the failing layer with evidence |
+| `traffic-security-review` | Cleartext credentials, unexpected destinations, suspicious DNS — with redaction |
+
+Install: `python -m wireshark_mcp install-skills` (Claude Code) or `install-skills cursor`, then restart the agent.
+Test: `pytest tests/test_skills_and_insights.py` checks every tool and filter the skills mention.
 
 ## Prompts & resources
 
@@ -129,6 +150,9 @@ Details: [docs/Security.md](docs/Security.md)
 ```bash
 python -m pip install -e ".[dev]"
 pytest -q -m "not live"
+
+# End-to-end over real stdio, like an MCP host:
+python scripts/smoke_test_mcp.py --pcap path/to/file.pcapng   # add --live to capture too
 ```
 
 GitHub Actions installs TShark on Ubuntu and runs the non-live suite.

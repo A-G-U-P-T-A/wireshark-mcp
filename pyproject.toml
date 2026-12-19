@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyshark-mcp"
-version = "0.2.2"
+version = "0.3.0"
 description = "TShark/Wireshark MCP server for network packet analysis"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,7 +13,7 @@ authors = [
     {name = "Wireshark MCP contributors"},
 ]
 dependencies = [
-    "mcp[cli]>=1.0.0",
+    "mcp[cli]>=1.2.0,<2",
     "pyshark>=0.5.3",
 ]
 
@@ -30,12 +30,16 @@ wireshark-mcp = "wireshark_mcp.__main__:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/wireshark_mcp"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"skills" = "wireshark_mcp/skills"
+
 [tool.hatch.build.targets.sdist]
 include = [
     "src/wireshark_mcp",
     "tests",
     "docs",
     "examples",
+    "skills",
     "README.md",
     "pyshark_mcp.py",
 ]

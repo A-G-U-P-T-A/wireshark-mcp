@@ -24,13 +24,16 @@ from wireshark_mcp.tshark_runner import (
     read_pcap_fields,
 )
 
-# popen_tshark_capture used by analyze_http_traffic_tabular
+DNS_TYPES = {
+    "1": "A", "2": "NS", "5": "CNAME", "6": "SOA", "12": "PTR", "15": "MX",
+    "16": "TXT", "28": "AAAA", "33": "SRV", "64": "SVCB", "65": "HTTPS", "255": "ANY",
+}
 
 
 def register(mcp) -> None:
     @mcp.tool(name="analyze_http_traffic_tabular")
     def analyze_http_traffic_tabular(
-        interface: str,
+        interface: str = "",
         duration: int = 30,
         include_https: bool = True,
     ) -> str:
@@ -236,7 +239,7 @@ def register(mcp) -> None:
                 for qtype, count in sorted(
                     query_types.items(), key=lambda x: x[1], reverse=True
                 ):
-                    lines.append(f"  - Type {qtype}: {count}")
+                    lines.append(f"  - {DNS_TYPES.get(qtype, 'Type ' + qtype)}: {count}")
             if names:
                 lines.append("\nTop Names:")
                 for name, count in sorted(

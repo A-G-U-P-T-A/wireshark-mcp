@@ -1,6 +1,6 @@
 """MCP tool registrations."""
 
-from wireshark_mcp.tools import analysis, capture, diagnostics, environment, http_dns
+from wireshark_mcp.tools import analysis, capture, diagnostics, environment, http_dns, insights
 
 
 def register_tools(mcp) -> None:
@@ -10,3 +10,4 @@ def register_tools(mcp) -> None:
     analysis.register(mcp)
     http_dns.register(mcp)
     diagnostics.register(mcp)
+    insights.register(mcp)

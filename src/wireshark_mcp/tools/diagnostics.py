@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import re
 import os
 import tempfile
 from typing import Optional
@@ -93,9 +94,16 @@ def register(mcp) -> None:
         duration: int = 10,
         packet_count: Optional[int] = None,
         include_hex: bool = False,
+        max_packets: int = 20,
         ctx: Context = None,
     ) -> str:
-        """Filter and display packets based on Wireshark display filter syntax."""
+        """Show full protocol detail for packets matching a Wireshark display filter.
+
+        Examples: "dns", "tcp.port == 443", "http.request", "ip.addr == 1.2.3.4",
+        "tcp.analysis.retransmission", "dns.flags.rcode != 0".
+        Output is capped at max_packets (default 20) because each packet
+        decodes to dozens of lines; the header says how many matched in total.
+        """
         if not interface and not pcap_file:
             return "Error: Either interface or pcap_file must be specified"
         disp, disp_err = validate_display_filter(display_filter)
@@ -142,15 +150,26 @@ def register(mcp) -> None:
             body = result.stdout
             if not body.strip():
                 err = result.stderr.strip()
-                return f"Error: no packets matched filter '{disp}'" + (
-                    f" ({err})" if err else ""
-                )
+                if result.returncode != 0:
+                    # tshark rejected the filter itself (typo, unknown field)
+                    return f"Error: invalid display filter '{disp}': {err}"
+                # A clean zero-match is an answer, not a failure.
+                return f"No packets matched filter '{disp}' (0 results)."
 
-            frame_count = body.count("\nFrame ")
+            # Each packet's detail block starts with "Frame N: ..." at line start.
+            starts = [m.start() for m in re.finditer(r"^Frame \d+:", body, re.M)]
+            frame_count = len(starts)
+            limit = validate_positive_int(max_packets, default=20, minimum=1, maximum=500)
+            shown = frame_count
+            if frame_count > limit:
+                body = body[: starts[limit]]
+                shown = limit
             header = (
                 f"FILTERED PACKETS (Filter: {disp})\n"
                 f"=======================================\n"
-                f"Found {frame_count} matching packet(s)\n\n"
+                f"Found {frame_count} matching packet(s); showing {shown}"
+                + (" (raise max_packets to see more)" if shown < frame_count else "")
+                + "\n\n"
             )
             return header + body
         except Exception as exc:

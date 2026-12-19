@@ -39,7 +39,7 @@ def _append_history(ctx: Context, summary: dict) -> None:
 
 
 def quick_capture(
-    interface: str,
+    interface: str = "",
     duration: int = 3,
     packet_limit: int = 10,
 ) -> str:
@@ -122,7 +122,7 @@ def register(mcp) -> None:
 
     @mcp.tool(name="quick_capture")
     def _quick_capture(
-        interface: str,
+        interface: str = "",
         duration: int = 3,
         packet_limit: int = 10,
     ) -> str:
@@ -131,7 +131,7 @@ def register(mcp) -> None:
 
     @mcp.tool(name="capture_live_packets")
     def capture_live_packets(
-        interface: str,
+        interface: str = "",
         capture_filter: str = "",
         duration: int = 10,
         packet_count: Optional[int] = None,
@@ -241,7 +241,7 @@ def register(mcp) -> None:
 
     @mcp.tool(name="capture_targeted_traffic")
     def capture_targeted_traffic(
-        interface: str,
+        interface: str = "",
         target_host: str = None,
         target_port: int = None,
         protocol: str = None,
@@ -348,14 +348,20 @@ def register(mcp) -> None:
 
     @mcp.tool(name="save_capture_to_file")
     def save_capture_to_file(
-        interface: str,
         output_file: str,
+        interface: str = "",
         capture_filter: str = "",
         duration: int = 60,
         packet_limit: Optional[int] = None,
         ctx: Context = None,
     ) -> str:
-        """Capture network traffic and save to a pcap file."""
+        """Capture live traffic to a .pcap/.pcapng file for later offline analysis.
+
+        A relative output_file (e.g. "web.pcapng") is saved in the captures
+        folder (~/wireshark-mcp-captures unless WIRESHARK_MCP_CAPTURE_DIR is set).
+        Leave interface empty to auto-pick the main NIC. Feed the returned path
+        to the pcap_file tools (capture_file_info, conversation_statistics, ...).
+        """
         safe_interface = validate_capture_interface(interface)
         if not safe_interface:
             return invalid_interface_message()
@@ -364,7 +370,7 @@ def register(mcp) -> None:
         if bpf_err:
             return bpf_err
 
-        captures_dir = "./captures"
+        captures_dir = None
         if ctx and ctx.request_context and ctx.request_context.lifespan_context:
             captures_dir = ctx.request_context.lifespan_context.config.get(
                 "capture_dir", captures_dir
@@ -416,7 +422,7 @@ def register(mcp) -> None:
 
     @mcp.tool(name="quick_traffic_analysis")
     def quick_traffic_analysis(
-        interface: str,
+        interface: str = "",
         duration: int = 5,
         packets: int = 20,
     ) -> str:
@@ -429,8 +435,12 @@ def register(mcp) -> None:
         capture_id = (
             lines[0].replace("Quick Capture ID: ", "") if lines else "unknown"
         )
+        used_iface = next(
+            (l.removeprefix("Interface: ") for l in lines if l.startswith("Interface: ")),
+            interface,
+        )
         analysis = [
-            f"Traffic Analysis for {interface}",
+            f"Traffic Analysis for {used_iface}",
             f"Capture ID: {capture_id}",
             f"Duration: {duration} seconds",
             f"Max Packets: {packets}",
@@ -444,7 +454,7 @@ def register(mcp) -> None:
                 in_proto = True
                 continue
             if in_proto and line.strip().startswith("-"):
-                parts = line.strip().replace("  - ", "").split(":")
+                parts = line.strip().lstrip("- ").split(":")
                 if len(parts) >= 2:
                     proto = parts[0].strip()
                     count_parts = parts[1].strip().split()
