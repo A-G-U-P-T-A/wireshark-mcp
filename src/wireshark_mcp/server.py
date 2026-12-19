@@ -17,7 +17,7 @@ from wireshark_mcp.tools import register_tools
 @asynccontextmanager
 async def pyshark_lifespan(server: FastMCP) -> AsyncIterator[PySharkContext]:
     """Initialize capture history, config, and capture directory."""
-    config = default_config(capture_dir="./captures")
+    config = default_config()
     os.makedirs(config["capture_dir"], exist_ok=True)
     try:
         yield PySharkContext(capture_history=[], config=config)

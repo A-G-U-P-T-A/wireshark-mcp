@@ -27,7 +27,7 @@ User file: `~/.cursor/mcp.json` (or `%USERPROFILE%\.cursor\mcp.json`)
 
 After editing, reload the window or toggle the server in **Settings → MCP**.
 
-Optional Cursor Agent Skill ships at [`.cursor/skills/wireshark-mcp/SKILL.md`](../.cursor/skills/wireshark-mcp/SKILL.md). Other hosts can ignore it.
+Agent skills live in [`skills/`](../skills). Install them for Cursor with `python -m wireshark_mcp install-skills cursor` (or `claude` for Claude Code).
 
 ## Claude Desktop
 

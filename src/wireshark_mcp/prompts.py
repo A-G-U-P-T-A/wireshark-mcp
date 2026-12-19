@@ -8,7 +8,7 @@ def register_prompts(mcp) -> None:
     def packet_capture_help() -> str:
         """Overview of Wireshark MCP capture and analysis workflows."""
         return """
-You are helping with packet capture via the wireshark-pyshark MCP server.
+You are helping with packet capture via the wireshark MCP server.
 
 Workflow:
 1. Call list_interfaces and use an exact returned name (e.g. "Wi-Fi").
@@ -23,7 +23,7 @@ Workflow:
     def investigate_live_traffic() -> str:
         """Step-by-step live traffic investigation."""
         return """
-Investigate live network traffic using wireshark-pyshark tools:
+Investigate live network traffic using the wireshark MCP tools:
 
 1. list_interfaces — pick a local NIC (prefer Wi-Fi/Ethernet; avoid *dump remote extcap).
 2. quick_capture(interface, duration=5, packet_limit=50) — baseline talkers/protocols.
@@ -39,13 +39,15 @@ Investigate live network traffic using wireshark-pyshark tools:
         return """
 Analyze an existing capture file:
 
-1. Confirm the path exists, then read_pcap_file(file_path=...).
-2. protocol_hierarchy_statistics(pcap_file=...).
-3. analyze_http_traffic(capture_file=...) for cleartext HTTP.
-4. analyze_dns_traffic(pcap_file=...).
-5. filtered_packet_display(display_filter=..., pcap_file=...) for focused views
-   (examples: "tcp.port == 443", "dns", "http").
+1. capture_file_info(pcap_file=...) — size, duration, time range.
+2. protocol_hierarchy_statistics(pcap_file=...) — protocol mix.
+3. conversation_statistics(pcap_file=...) — top talkers.
+4. list_contacted_hosts(pcap_file=...) — sites contacted (TLS SNI, HTTP Host, DNS).
+5. analyze_dns_traffic(pcap_file=...) and analyze_http_traffic(capture_file=...).
 6. expert_information(pcap_file=...) for Wireshark expert warnings.
+7. filtered_packet_display(display_filter=..., pcap_file=...) for focused views
+   (examples: "tcp.port == 443", "dns", "http.request"), and
+   follow_tcp_stream(pcap_file=..., stream_index=N) to read a plain-text conversation.
 Do not fabricate packet contents if tools return errors or empty results.
 """
 

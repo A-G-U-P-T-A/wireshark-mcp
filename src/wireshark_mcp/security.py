@@ -6,7 +6,7 @@ import os
 import re
 from typing import Any, Optional, Tuple
 
-from wireshark_mcp.interfaces import list_interfaces
+from wireshark_mcp.interfaces import default_interface, list_interfaces
 
 FORBIDDEN_INTERFACE_CHARS = set(';"\'`$|&<>\n\r\0')
 # Shell / control chars never allowed in filters or paths
@@ -22,12 +22,15 @@ def validate_capture_interface(interface: str) -> Optional[str]:
     Allow only exact matches against currently enumerated local interfaces.
 
     Rejects shell-metacharacter payloads used for command injection.
+    An empty name means "pick the main NIC for me" (Wi-Fi / Ethernet / eth0 ...).
     """
+    if interface is None:
+        interface = ""
     if not isinstance(interface, str):
         return None
     interface = interface.strip()
     if not interface:
-        return None
+        return default_interface()
 
     if any(ch in interface for ch in FORBIDDEN_INTERFACE_CHARS):
         return None
@@ -40,7 +43,8 @@ def validate_capture_interface(interface: str) -> Optional[str]:
 def invalid_interface_message() -> str:
     return (
         "Error: invalid or unauthorized interface. "
-        "Use list_interfaces and pass an exact interface name."
+        "Call list_interfaces and pass one of the exact names it returns "
+        "(e.g. \"Wi-Fi\" or \"eth0\"), or pass an empty string to auto-pick."
     )
 
 
@@ -137,7 +141,11 @@ def validate_pcap_write_path(
         return None, "Error: invalid output_file"
     raw = file_path.strip()
     if not os.path.isabs(raw):
-        base = os.path.abspath(captures_dir or "./captures")
+        if captures_dir is None:
+            from wireshark_mcp.context import default_capture_dir
+
+            captures_dir = default_capture_dir()
+        base = os.path.abspath(captures_dir)
         # Block path traversal out of captures_dir for relative inputs
         candidate = os.path.abspath(os.path.join(base, raw))
         if not candidate.startswith(base + os.sep) and candidate != base:

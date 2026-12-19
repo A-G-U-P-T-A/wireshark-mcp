@@ -53,3 +53,22 @@ def list_interfaces() -> List[str]:
     except Exception as exc:
         print(f"Error listing interfaces: {exc}")
         return []
+
+
+PREFERRED_INTERFACES = ("Wi-Fi", "Ethernet", "eth0", "en0", "wlan0", "wlp2s0", "enp0s3")
+
+
+def default_interface(names: List[str] | None = None) -> str | None:
+    """Best guess at the main NIC, so users can capture without picking one."""
+    # ponytail: name heuristic; swap for a default-route lookup if it guesses wrong often
+    names = list_interfaces() if names is None else names
+    for preferred in PREFERRED_INTERFACES:
+        if preferred in names:
+            return preferred
+    for name in names:
+        low = name.lower()
+        if name.startswith("\\Device\\") or low in ("lo", "any"):
+            continue
+        if not any(s in low for s in ("loopback", "vethernet", "bluetooth", "docker", "veth", "virbr")):
+            return name
+    return names[0] if names else None

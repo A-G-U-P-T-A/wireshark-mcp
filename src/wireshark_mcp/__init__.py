@@ -1,6 +1,6 @@
 """Wireshark / PyShark MCP server package."""
 
-__version__ = "0.2.2"
+__version__ = "0.3.0"
 
 from wireshark_mcp.interfaces import list_interfaces, parse_tshark_interface_line
 from wireshark_mcp.security import validate_capture_interface, validate_positive_int
